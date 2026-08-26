@@ -65,5 +65,11 @@ app:
     chunk-overlap: 100
     api-delay-ms: 50
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
 
 
