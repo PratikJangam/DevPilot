@@ -1,5 +1,6 @@
 services:
-  db:
+
+  postgres:
     image: pgvector/pgvector:pg16
     container_name: devpilot-postgres
 
@@ -12,14 +13,63 @@ services:
       - "5433:5432"
 
     volumes:
-      - devpilot_pg_data:/var/lib/postgresql/data
-      - ./docker/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
+      - postgres_data:/var/lib/postgresql/data
 
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d devpilot"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    container_name: devpilot-backend
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/devpilot
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+
+      FRONTEND_URL: http://localhost:3000
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
+
+      TOKEN_ENCRYPTOR_PASSWORD: ${TOKEN_ENCRYPTOR_PASSWORD}
+      TOKEN_ENCRYPTOR_SALT: ${TOKEN_ENCRYPTOR_SALT}
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+
+      # Only needed if your Next.js client uses
+      # NEXT_PUBLIC_API_BASE_URL.
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8080
+
+    container_name: devpilot-frontend
+
+    ports:
+      - "3000:3000"
+
+    depends_on:
+      - backend
+
 
 volumes:
-  devpilot_pg_data:
+  postgres_data:
