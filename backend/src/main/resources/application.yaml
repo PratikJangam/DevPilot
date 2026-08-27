@@ -44,6 +44,7 @@ spring:
             user-name-attribute: id
 
 server:
+  port: ${PORT:8080}
   servlet:
     session:
       cookie:
@@ -67,6 +68,9 @@ app:
 
 management:
   endpoints:
+    health:
+      probes:
+        enabled: true
     web:
       exposure:
         include: health,info
